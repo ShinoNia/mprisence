@@ -1528,8 +1528,8 @@ impl Presence {
             .activity_type(framing.activity_type.into())
             .status_display_type(framing.status_display_type.into());
 
-        if let Some(name) = configured_activity_name(framing.player_config) {
-            activity = activity.name(name);
+        if !framing.texts.state.is_empty() {
+            activity = activity.name(&framing.texts.state);
         }
 
         if !framing.texts.details.is_empty() {
