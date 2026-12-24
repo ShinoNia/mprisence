@@ -1,0 +1,64 @@
+
+name: Build Linux
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Linux x86_64
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            pkg-config \
+            libdbus-1-dev
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --locked --release -p mprisence
+
+      - name: Verify binary
+        run: |
+          ./target/release/mprisence --version
+          file target/release/mprisence
+          ldd target/release/mprisence
+
+      - name: Prepare artifact
+        run: |
+          mkdir -p dist
+          cp target/release/mprisence dist/
+          cp LICENSE dist/
+          cp config/config.example.toml dist/
+
+      - name: Upload Linux binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: mprisence-linux-x86_64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
